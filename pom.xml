@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+                             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- ══════════════════════════════════════════════
+         IDENTIFICACIÓN DEL PROYECTO
+         ══════════════════════════════════════════════ -->
+    <groupId>edu.sistema</groupId>
+    <artifactId>sistema-notas</artifactId>
+    <version>1.0.0</version>
+    <packaging>jar</packaging>
+
+    <name>Sistema de Notas Estudiantiles</name>
+    <description>
+        Proyecto educativo que implementa un sistema de cálculo de notas
+        con pipeline CI/CD usando GitHub Actions.
+    </description>
+
+    <!-- ══════════════════════════════════════════════
+         PROPIEDADES GLOBALES
+         ══════════════════════════════════════════════ -->
+    <properties>
+        <!-- Java 17 LTS (versión estable y ampliamente soportada) -->
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Versiones de dependencias y plugins -->
+        <junit.jupiter.version>5.10.2</junit.jupiter.version>
+        <maven.surefire.version>3.2.5</maven.surefire.version>
+        <maven.compiler.version>3.12.1</maven.compiler.version>
+        <maven.jar.version>3.3.0</maven.jar.version>
+    </properties>
+
+    <!-- ══════════════════════════════════════════════
+         DEPENDENCIAS
+         ══════════════════════════════════════════════ -->
+    <dependencies>
+
+        <!-- JUnit 5 - API principal para escribir pruebas -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-api</artifactId>
+            <version>${junit.jupiter.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit 5 - Motor de ejecución de pruebas -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <version>${junit.jupiter.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- JUnit 5 - Soporte para pruebas parametrizadas (@ParameterizedTest) -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-params</artifactId>
+            <version>${junit.jupiter.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <!-- ══════════════════════════════════════════════
+         CONFIGURACIÓN DE BUILD Y PLUGINS
+         ══════════════════════════════════════════════ -->
+    <build>
+        <plugins>
+
+            <!-- ── Plugin Compiler: fuerza Java 17 ── -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>${maven.compiler.version}</version>
+                <configuration>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
+
+            <!-- ── Plugin Surefire: ejecuta pruebas JUnit 5 ── -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven.surefire.version}</version>
+                <configuration>
+                    <!-- Incluir todos los archivos de prueba con patrones estándar -->
+                    <includes>
+                        <include>**/*Test.java</include>
+                        <include>**/*Tests.java</include>
+                        <include>**/*TestCase.java</include>
+                    </includes>
+                    <!-- Generar reportes detallados de pruebas -->
+                    <useFile>true</useFile>
+                    <reportFormat>plain</reportFormat>
+                </configuration>
+            </plugin>
+
+            <!-- ── Plugin JAR: genera el artefacto ejecutable ── -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven.jar.version}</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <!-- Clase principal para ejecución directa -->
+                            <mainClass>ServicioNotas</mainClass>
+                            <addClasspath>true</addClasspath>
+                        </manifest>
+                        <manifestEntries>
+                            <!-- Metadatos del artefacto -->
+                            <Built-By>GitHub Actions CI/CD</Built-By>
+                            <Build-Version>${project.version}</Build-Version>
+                        </manifestEntries>
+                    </archive>
+                    <!-- Nombre del JAR final -->
+                    <finalName>${project.artifactId}-${project.version}</finalName>
+                </configuration>
+            </plugin>
+
+        </plugins>
+    </build>
+
+</project>

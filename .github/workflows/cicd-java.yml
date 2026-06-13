@@ -1,0 +1,145 @@
+# ══════════════════════════════════════════════════════════════════
+# CI/CD Pipeline - Sistema de Notas Estudiantiles
+# ══════════════════════════════════════════════════════════════════
+#
+# Flujo completo:
+#   1. [CI] Checkout del código
+#   2. [CI] Configurar Java 17
+#   3. [CI] Compilar con Maven
+#   4. [CI] Ejecutar pruebas unitarias
+#   5. [CD] Generar artefacto JAR
+#   6. [CD] Publicar JAR como artifact descargable en GitHub Actions
+# ══════════════════════════════════════════════════════════════════
+
+name: CI/CD - Sistema de Notas Java
+
+# ── Eventos que disparan el pipeline ──────────────────────────────
+on:
+  push:
+    branches:
+      - main
+      - develop
+  pull_request:
+    branches:
+      - main
+  # Permite ejecutar manualmente desde la pestaña Actions en GitHub
+  workflow_dispatch:
+
+# ── Variables de entorno globales ─────────────────────────────────
+env:
+  JAVA_VERSION: '17'
+  JAVA_DISTRIBUTION: 'temurin'      # Eclipse Temurin (OpenJDK LTS, recomendado)
+  MAVEN_OPTS: '-Xmx1024m'           # Aumenta memoria para Maven
+
+# ══════════════════════════════════════════════════════════════════
+# JOBS
+# ══════════════════════════════════════════════════════════════════
+jobs:
+
+  # ────────────────────────────────────────────────────────────────
+  # JOB 1: CI — Integración Continua
+  # ────────────────────────────────────────────────────────────────
+  ci:
+    name: 🔍 Integración Continua (Build + Tests)
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # ── PASO 1: Descargar el código fuente ──────────────────────
+      - name: 📥 Checkout del código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # Historial completo (útil para análisis)
+
+      # ── PASO 2: Configurar Java 17 (Temurin / OpenJDK) ──────────
+      - name: ☕ Configurar Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven                # Cachea dependencias Maven automáticamente
+
+      # ── PASO 3: Verificar versión de Java y Maven ────────────────
+      - name: 🔎 Verificar entorno
+        run: |
+          echo "─── Java Version ───"
+          java --version
+          echo "─── Maven Version ───"
+          mvn --version
+
+      # ── PASO 4: Compilar el proyecto ────────────────────────────
+      - name: 🔨 Compilar proyecto con Maven
+        run: mvn compile --no-transfer-progress
+
+      # ── PASO 5: Ejecutar pruebas unitarias ──────────────────────
+      - name: 🧪 Ejecutar pruebas unitarias (JUnit 5)
+        run: mvn test --no-transfer-progress
+
+      # ── PASO 6: Publicar reporte de pruebas (aunque fallen) ─────
+      - name: 📊 Publicar reporte de pruebas
+        if: always()                  # Ejecutar siempre, incluso si los tests fallan
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: target/surefire-reports/
+          retention-days: 7
+
+  # ────────────────────────────────────────────────────────────────
+  # JOB 2: CD — Entrega Continua (solo en rama main)
+  # ────────────────────────────────────────────────────────────────
+  cd:
+    name: 🚀 Entrega Continua (Build JAR + Publicar)
+    runs-on: ubuntu-latest
+    needs: ci                         # Solo corre si CI pasó exitosamente
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    steps:
+
+      # ── PASO 1: Descargar el código ──────────────────────────────
+      - name: 📥 Checkout del código
+        uses: actions/checkout@v4
+
+      # ── PASO 2: Configurar Java 17 ──────────────────────────────
+      - name: ☕ Configurar Java ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ env.JAVA_VERSION }}
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          cache: maven
+
+      # ── PASO 3: Construir el JAR (omitiendo tests, ya validados) ─
+      - name: 📦 Generar JAR ejecutable
+        run: mvn package --no-transfer-progress -DskipTests
+
+      # ── PASO 4: Mostrar información del artefacto generado ───────
+      - name: 🔍 Verificar artefacto generado
+        run: |
+          echo "─── Artefacto generado ───"
+          ls -lh target/*.jar
+          echo "─── Información del JAR ───"
+          jar tf target/sistema-notas-1.0.0.jar | head -20
+
+      # ── PASO 5: Publicar JAR como artifact descargable ───────────
+      - name: 🏷️ Publicar JAR como artifact de GitHub Actions
+        uses: actions/upload-artifact@v4
+        with:
+          name: sistema-notas-jar-v${{ github.run_number }}
+          path: target/sistema-notas-*.jar
+          retention-days: 30          # Disponible para descarga por 30 días
+          if-no-files-found: error    # Falla si no se genera el JAR
+
+      # ── PASO 6: Resumen del pipeline en GitHub UI ────────────────
+      - name: 📝 Resumen del pipeline
+        run: |
+          echo "## ✅ Pipeline CI/CD completado exitosamente" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Campo           | Valor                          |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----------------|-------------------------------|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Proyecto**    | Sistema de Notas Estudiantiles |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Versión**     | 1.0.0                          |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Java**        | ${{ env.JAVA_VERSION }} (Temurin) |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Build #**     | ${{ github.run_number }}       |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Commit**      | ${{ github.sha }}              |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Rama**        | ${{ github.ref_name }}         |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "📦 El artefacto JAR está disponible en la sección **Artifacts** de este run." >> $GITHUB_STEP_SUMMARY
